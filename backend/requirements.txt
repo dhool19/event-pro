@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic
+sqlalchemy[asyncio]
+pymysql
+alembic
+python-dotenv
+pathlib
+cryptography
+pydantic-settings
+aiomysql
+email-validator
+pwdlib[argon2]

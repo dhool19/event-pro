@@ -1,0 +1,29 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from db.database import engine
+
+from api.auth import router as auth_router
+
+app = FastAPI(title="EventPro Event Management System")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "PATCH"],
+)
+
+app.include_router(auth_router)
+
+
+@app.get("/health")
+def health_status():
+    return {"status": "ok"}
+
+
+@app.get("/db-check")
+async def database_status():
+    async with engine.connect() as connection:
+        result = await connection.execute(text("SELECT 1"))
+        return {"mysql_connected": result.scalar_one() == 1}
