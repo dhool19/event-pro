@@ -7,9 +7,12 @@ from starlette.concurrency import run_in_threadpool
 from db.database import get_db
 from models.user_model import User
 from schemas.users_schema import UserCreate, UserRead
-from core.security import hash_password
+from core.security import hash_password, create_access_token, verify_password
+from schemas.users_schema import UserLogin, TokenResponse
+from api.dependencies import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
 
 @router.post("/register", response_model=UserRead, status_code=201)
 async def register_user(data: UserCreate, db: AsyncSession = Depends(get_db)):
@@ -44,3 +47,30 @@ async def register_user(data: UserCreate, db: AsyncSession = Depends(get_db)):
         raise
     await db.refresh(user)
     return user
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login_user(
+    data: UserLogin,
+    db: AsyncSession = Depends(get_db),
+):
+    email = str(data.email).lower()
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+
+    if user is not None:
+        password_matches = await run_in_threadpool(
+            verify_password, data.password, user.hashed_password
+        )
+
+        if password_matches:
+            return TokenResponse(access_token=create_access_token(user.id))
+
+    raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+
+@router.get("/me", response_model=UserRead)
+async def read_current_user(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    return current_user

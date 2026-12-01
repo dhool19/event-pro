@@ -11,3 +11,5 @@ pydantic-settings
 aiomysql
 email-validator
 pwdlib[argon2]
+PyJWT
+pydantic[email]
