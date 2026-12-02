@@ -8,15 +8,16 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
 import models.user_model
-from core.config import settings
-from db.database import Base
+import models.events_model
+
+from db.database import Base, database_url, engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
 config.set_main_option(
-    "sqlalchemy.url", settings.database_url.render_as_string(hide_password=False)
+    "sqlalchemy.url", database_url.render_as_string(hide_password=False)
 )
 
 # Interpret the config file for Python logging.
