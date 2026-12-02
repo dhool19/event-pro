@@ -23,6 +23,7 @@ class UserCreate(BaseModel):
     last_name: Name
     dob: PastDate
     state: GermanState
+    role: Literal["attendee", "organizer"]
     phone_number: str = Field(
         pattern=r"^\+[1-9][0-9]{1,14}$",
         max_length=16,

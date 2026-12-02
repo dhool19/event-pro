@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.database import get_db
-from api.dependencies import require_organizer
+from api.dependencies import require_organizer_or_admin, require_admin
 from models.user_model import User
 from models.events_model import Event
 from schemas.events_schema import EventCreate, EventRead, EventUpdate
@@ -11,17 +11,34 @@ from schemas.events_schema import EventCreate, EventRead, EventUpdate
 router = APIRouter(prefix="/organizer/events", tags=["Organizer Events"])
 
 
+async def get_manageable_event(
+    db: AsyncSession,
+    event_id: int,
+    actor: User,
+):
+    statement = select(Event).where(Event.id == event_id)
+
+    if actor.role != "admin":
+        statement = statement.where(Event.organizer_id == actor.id)
+
+    event = await db.scalar(statement)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    return event
+
+
 @router.get("/", response_model=list[EventRead])
 async def list_events(
-    organizer: User = Depends(require_organizer),
+    actor: User = Depends(require_organizer_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> list[Event]:
-    statement = (
-        select(Event)
-        .where(Event.organizer_id == organizer.id)
-        .order_by(Event.created_at.desc(), Event.id.desc())
-    )
+    statement = select(Event)
 
+    if actor.role != "admin":
+        statement = statement.where(Event.organizer_id == actor.id)
+
+    statement = statement.order_by(Event.created_at.desc(), Event.id.desc())
     result = await db.scalars(statement)
     return list(result.all())
 
@@ -29,24 +46,26 @@ async def list_events(
 @router.get("/{event_id}", response_model=EventRead)
 async def read_event(
     event_id: int,
-    organizer: User = Depends(require_organizer),
+    actor: User = Depends(require_organizer_or_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Event:
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.organizer_id != organizer.id:
+
+    if event.organizer_id != actor.id:
         raise HTTPException(status_code=403, detail="Not your event")
-    return event
+
+    return await get_manageable_event(db, event_id, actor)
 
 
 @router.post("/create", response_model=EventRead, status_code=201)
 async def create_event(
     data: EventCreate,
-    organizer: User = Depends(require_organizer),
+    actor: User = Depends(require_organizer_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    event = Event(**data.model_dump(), organizer_id=organizer.id)
+    event = Event(**data.model_dump(), organizer_id=actor.id)
 
     db.add(event)
     await db.commit()
@@ -57,18 +76,10 @@ async def create_event(
 @router.delete("/{event_id}")
 async def delete_event(
     event_id: int,
-    organizer: User = Depends(require_organizer),
+    actor: User = Depends(require_organizer_or_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    event = await db.scalar(
-        select(Event).where(
-            Event.id == event_id,
-            Event.organizer_id == organizer.id,
-        )
-    )
-
-    if event is None:
-        raise HTTPException(status_code=404, detail="Event not found")
+    event = await get_manageable_event(db, event_id, actor)
 
     await db.delete(event)
     await db.commit()
@@ -81,22 +92,12 @@ async def update_event(
     event_id: int,
     data: EventUpdate,
     db: AsyncSession = Depends(get_db),
-    organizer: User = Depends(require_organizer),
+    actor: User = Depends(require_organizer_or_admin),
 ):
-    event = await db.scalar(
-        select(Event).where(
-            Event.id == event_id,
-            Event.organizer_id == organizer.id,
-        )
-    )
+    event = await get_manageable_event(db, event_id, actor)
 
-    if event is None:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    update_data = data.model_dump(exclude_unset=True)
-
-    for key, value in update_data.items():
-        setattr(event, key, value)
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(event, field, value)
 
     await db.commit()
     await db.refresh(event)

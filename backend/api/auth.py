@@ -33,6 +33,7 @@ async def register_user(data: UserCreate, db: AsyncSession = Depends(get_db)):
         dob=data.dob,
         phone_number=data.phone_number,
         state=data.state,
+        role=data.role,
         hashed_password=password_hash,
     )
     db.add(user)

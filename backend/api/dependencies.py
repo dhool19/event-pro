@@ -21,7 +21,7 @@ async def get_current_user(
     )
 
     if credentials is None:
-        return unauthorized
+        raise unauthorized
 
     try:
         user_id = decode_access_token(credentials.credentials)
@@ -35,10 +35,21 @@ async def get_current_user(
     return user
 
 
-async def require_organizer(
+async def require_organizer_or_admin(
     current_user: User = Depends(get_current_user),
 ) -> User:
-    if current_user.role != "organizer":
-        raise HTTPException(status_code=403, detail="Organizer access required")
+    if current_user.role not in {"organizer", "admin"}:
+        raise HTTPException(
+            status_code=403, detail="Organizer or admin access required"
+        )
+
+    return current_user
+
+
+async def require_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
 
     return current_user
