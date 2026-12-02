@@ -85,3 +85,30 @@ class EventUpdate(BaseModel):
 
     capacity: Optional[int] = Field(None, gt=0)
     price_cents: Optional[int] = Field(None, gt=0)
+
+
+class PublicEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    description: str
+
+    starts_at: datetime
+    ends_at: datetime
+
+    venue_name: str
+    address_line1: str
+    city: str
+    state: GermanState
+    postal_code: str
+
+    capacity: int
+    price_cents: int
+
+    @field_validator("starts_at", "ends_at", mode="before")
+    @classmethod
+    def add_utc_timezone(cls, value):
+        if isinstance(value, datetime) and value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
