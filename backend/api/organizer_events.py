@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,6 +100,35 @@ async def update_event(
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(event, field, value)
 
+    await db.commit()
+    await db.refresh(event)
+
+    return event
+
+
+@router.post("/{event_id}/publish", response_model=EventRead)
+async def publish_event(
+    event_id: int,
+    actor: User = Depends(require_organizer_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    event = await get_manageable_event(db, event_id, actor)
+
+    if event.status == "published":
+        return event
+
+    if event.status != "draft":
+        raise HTTPException(
+            status_code=409, detail="Only draft events can be published."
+        )
+
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    if event.starts_at <= now_utc:
+        raise HTTPException(
+            status_code=409, detail="The event must start in the future."
+        )
+
+    event.status = "published"
     await db.commit()
     await db.refresh(event)
 
