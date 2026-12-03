@@ -16,3 +16,15 @@ class RegistrationRead(BaseModel):
 
 class RegistrationCreate(BaseModel):
     quantity: int = Field(strict=True, ge=1)
+
+
+class TicketCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    qr_token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+
+
+class TicketCheckInRead(BaseModel):
+    ticked_id: int
+    registration_id: int
+    checked_in_at: datetime

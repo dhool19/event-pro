@@ -7,7 +7,10 @@ from db.database import get_db
 from api.dependencies import require_organizer_or_admin, require_admin
 from models.user_model import User
 from models.events_model import Event
+from models.registration_model import Registration
+from models.ticket_model import Ticket
 from schemas.events_schema import EventCreate, EventRead, EventUpdate
+from schemas.registrations_schemas import TicketCheckIn, TicketCheckInRead
 
 router = APIRouter(prefix="/organizer/events", tags=["Organizer Events"])
 
@@ -133,3 +136,50 @@ async def publish_event(
     await db.refresh(event)
 
     return event
+
+
+@router.post("/{event_id}/check-in", response_model=TicketCheckInRead)
+async def check_in_ticket(
+    event_id: int,
+    data: TicketCheckIn,
+    actor: User = Depends(require_organizer_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    event_query = select(Event).where(Event.id == event_id)
+    if actor.role != "admin":
+        event_query = event_query.where(Event.organizer_id == actor.id)
+
+    event = await db.scalar(event_query.with_for_update())
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    if event.status != "published":
+        raise HTTPException(status_code=409, detail="Check in is unavailable")
+
+    ticket = await db.scalar(
+        select(Ticket)
+        .join(Registration, Ticket.registration_id == Registration.id)
+        .where(
+            Ticket.qr_token == data.qr_token,
+            Registration.event_id == event.id,
+            Registration.status == "confirmed",
+        )
+        .with_for_update()
+    )
+
+    if ticket is None or ticket.qr_token != data.qr_token:
+        raise HTTPException(status_code=404, detail="Ticket not found.")
+
+    if ticket.checked_in_at is not None:
+        raise HTTPException(status_code=409, detail="Ticket already checked in.")
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    response = TicketCheckInRead(
+        ticked_id=ticket.id,
+        registration_id=ticket.registration_id,
+        checked_in_at=now,
+    )
+    await db.commit()
+
+    return response
