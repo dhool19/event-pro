@@ -10,6 +10,7 @@ from alembic import context
 import models.user_model
 import models.events_model
 import models.registration_model
+import models.ticket_model
 
 from db.database import Base, database_url, engine
 

@@ -13,3 +13,5 @@ email-validator
 pwdlib[argon2]
 PyJWT
 pydantic[email]
+reportlab
+qrcode[pil]
