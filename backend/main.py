@@ -7,6 +7,7 @@ from db.database import engine
 from api.auth import router as auth_router
 from api.organizer_events import router as organizer_events_router
 from api.public_events import router as public_events_router
+from api.registrations import router as registrations_users
 
 app = FastAPI(title="EventPro: Event Management System")
 app.add_middleware(
@@ -19,6 +20,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(organizer_events_router)
 app.include_router(public_events_router)
+app.include_router(registrations_users)
 
 
 @app.get("/health")
