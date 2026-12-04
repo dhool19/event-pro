@@ -141,8 +141,8 @@ export default function App() {
     <div className="eventpro">
       <header className="eventpro-header">
         <div className="header-inner">
-          <button className="brand" type="button" onClick={openEvents}>
-            <span className="brand-icon" aria-hidden="true">✦</span>
+          <button className="brand" type="button" onClick={openEvents} aria-label="EventPro home">
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}event-pro-logo.jpeg`} alt="" width={56} height={56} />
             <span>Event<strong>Pro</strong></span>
           </button>
 

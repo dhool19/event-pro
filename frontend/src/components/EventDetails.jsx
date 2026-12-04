@@ -91,8 +91,8 @@ export default function EventDetails({ eventId, accessToken, buyerName, onBack }
 
     return (
         <section className="event-detail" aria-label="Event details">
-            <button type="button" onClick={onBack} disabled={submitting}>
-                Back to events
+            <button type="button" className="back-arrow" onClick={onBack} disabled={submitting} aria-label="Back to events" title="Back to events">
+                <span aria-hidden="true">←</span>
             </button>
 
             {loadError && <p role="alert">{loadError}</p>}
