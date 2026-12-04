@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, tzinfo
 from fastapi import APIRouter, HTTPException, Depends, Response
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -44,14 +44,21 @@ async def register_for_event(
         raise HTTPException(status_code=409, detail="Registration is closed")
 
     existing_registration = await db.scalar(
-        select(Registration.id).where(
+        select(Registration)
+        .where(
             Registration.event_id == event.id,
             Registration.user_id == current_user.id,
         )
+        .with_for_update()
     )
 
-    if existing_registration is not None:
-        raise HTTPException(status_code=409, detail="You are already registered")
+    if (
+        existing_registration is not None
+        and existing_registration.status != "cancelled"
+    ):
+        raise HTTPException(
+            status_code=409, detail="You already have a booking for this event."
+        )
 
     reserved_ids = await db.scalars(
         select(Ticket.id)
@@ -67,11 +74,19 @@ async def register_for_event(
             status_code=409, detail=f"Only {remaining} ticket(s) available"
         )
 
-    registration = Registration(event_id=event.id, user_id=current_user.id)
+    if existing_registration is None:
+        registration = Registration(event_id=event.id, user_id=current_user.id)
+        db.add(registration)
+        await db.flush()
+    else:
+        registration = existing_registration
 
-    db.add(registration)
-    await db.flush()
+    await db.execute(delete(Ticket).where(Ticket.registration_id == registration.id))
+
+    registration.status = "confirmed"
+    registration.registered_at = now_utc
     db.add_all([Ticket(registration_id=registration.id) for _ in range(data.quantity)])
+
     await db.commit()
     await db.refresh(registration)
 
@@ -153,3 +168,64 @@ async def list_my_registrations(
         )
         for registration, event, quantity in result.all()
     ]
+
+
+@my_registration_router.post("/{registration_id}/cancel", status_code=204)
+async def cancel_registration(
+    registration_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    owner_filter = (
+        Registration.id == registration_id,
+        Registration.user_id == current_user.id,
+    )
+
+    event_id = await db.scalar(select(Registration.event_id).where(*owner_filter))
+
+    if event_id is None:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+
+    event = await db.scalar(select(Event).where(Event.id == event_id).with_for_update())
+
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    registration = await db.scalar(
+        select(Registration).where(*owner_filter).with_for_update()
+    )
+    if registration is None:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+
+    if registration.status == "cancelled":
+        return Response(status_code=204)
+
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    if (
+        registration.status != "confirmed"
+        or event.status != "published"
+        or event.starts_at <= now_utc
+    ):
+        raise HTTPException(
+            status_code=409, detail="This booking can no longer be cancelled."
+        )
+
+    checked_in_ticket_id = await db.scalar(
+        select(Ticket.id)
+        .where(
+            Ticket.registration_id == registration.id,
+            Ticket.checked_in_at.is_not(None),
+        )
+        .limit(1)
+        .with_for_update()
+    )
+
+    if checked_in_ticket_id is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="A ticket from this booking has already been checked in.",
+        )
+
+    registration.status = "cancelled"
+    await db.commit()
+    return Response(status_code=204)
