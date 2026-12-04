@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, tzinfo
 from fastapi import APIRouter, HTTPException, Depends, Response
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -10,7 +10,11 @@ from models.registration_model import Registration
 from models.events_model import Event
 from models.user_model import User
 from models.ticket_model import Ticket
-from schemas.registrations_schemas import RegistrationRead, RegistrationCreate
+from schemas.registrations_schemas import (
+    RegistrationRead,
+    RegistrationCreate,
+    MyRegistrationRead,
+)
 from services.ticket_pdf import build_ticket_pdf
 
 router = APIRouter(prefix="/events", tags=["Registrations"])
@@ -115,3 +119,37 @@ async def download_tickets(
             "Cache-Control": "no-store",
         },
     )
+
+
+@my_registration_router.get("/", response_model=list[MyRegistrationRead])
+async def list_my_registrations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    ticket_count = (
+        select(func.count(Ticket.id))
+        .where(Ticket.registration_id == Registration.id)
+        .scalar_subquery()
+    )
+
+    result = await db.execute(
+        select(Registration, Event, ticket_count.label("quantity"))
+        .join(Event, Event.id == Registration.event_id)
+        .where(Registration.user_id == current_user.id)
+        .order_by(Registration.id.desc()),
+    )
+
+    return [
+        MyRegistrationRead(
+            id=registration.id,
+            event_title=event.title,
+            quantity=quantity,
+            status=registration.status,
+            can_download=(
+                registration.status == "confirmed"
+                and event.status == "published"
+                and quantity > 0
+            ),
+        )
+        for registration, event, quantity in result.all()
+    ]

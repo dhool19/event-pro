@@ -14,6 +14,14 @@ class RegistrationRead(BaseModel):
     registered_at: datetime
 
 
+class MyRegistrationRead(BaseModel):
+    id: int
+    event_title: str
+    quantity: int
+    status: str
+    can_download: bool
+
+
 class RegistrationCreate(BaseModel):
     quantity: int = Field(strict=True, ge=1)
 
@@ -25,6 +33,6 @@ class TicketCheckIn(BaseModel):
 
 
 class TicketCheckInRead(BaseModel):
-    ticked_id: int
+    ticket_id: int
     registration_id: int
     checked_in_at: datetime

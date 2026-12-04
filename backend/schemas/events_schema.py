@@ -27,7 +27,7 @@ class EventCreate(BaseModel):
     postal_code: str = Field(min_length=1, max_length=5)
 
     capacity: int = Field(gt=0)
-    price_cents: int = Field(gt=0)
+    price_cents: int = Field(ge=0)
 
     @model_validator(mode="after")
     def validate_event_times(self) -> Self:
@@ -84,7 +84,7 @@ class EventUpdate(BaseModel):
     postal_code: Optional[str] = Field(None, min_length=1, max_length=5)
 
     capacity: Optional[int] = Field(None, gt=0)
-    price_cents: Optional[int] = Field(None, gt=0)
+    price_cents: Optional[int] = Field(None, ge=0)
 
 
 class PublicEventRead(BaseModel):

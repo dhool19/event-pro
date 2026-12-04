@@ -63,6 +63,6 @@ class Event(Base):
 
     __table_args__ = (
         CheckConstraint("ends_at > starts_at", name="ck_events_time_order"),
-        CheckConstraint("price_cents >= 0", name="ck_events_price_nonnegitive"),
+        CheckConstraint("price_cents > 0", name="ck_events_price_nonnegitive"),
         CheckConstraint("capacity > 0", name="ck_events_capacity_positive"),
     )

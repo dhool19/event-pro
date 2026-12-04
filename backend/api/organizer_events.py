@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.database import get_db
@@ -173,13 +173,39 @@ async def check_in_ticket(
     if ticket.checked_in_at is not None:
         raise HTTPException(status_code=409, detail="Ticket already checked in.")
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(timezone.utc)
+    ticket.checked_in_at = now.replace(tzinfo=None)
 
     response = TicketCheckInRead(
-        ticked_id=ticket.id,
+        ticket_id=ticket.id,
         registration_id=ticket.registration_id,
-        checked_in_at=now,
+        checked_in_at=ticket.checked_in_at.replace(tzinfo=timezone.utc),
     )
     await db.commit()
 
     return response
+
+
+@router.get("/{event_id}/attendance")
+async def read_attendance(
+    event_id: int,
+    actor: User = Depends(require_organizer_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_manageable_event(db, event_id, actor)
+    result = await db.execute(
+        select(func.count(Ticket.id), func.count(Ticket.checked_in_at))
+        .select_from(Ticket)
+        .join(Registration, Registration.id == Ticket.registration_id)
+        .where(
+            Registration.event_id == event_id,
+            Registration.status == "confirmed",
+        )
+    )
+    booked, checked_in = result.one()
+
+    return {
+        "booked": booked,
+        "checked_in": checked_in,
+        "not_checked_in": booked - checked_in,
+    }
