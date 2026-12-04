@@ -1,6 +1,6 @@
 body {
     margin: 0;
-    background: #f5f6f2;
+    background: #fcf7f5;
 }
 
 #root {
@@ -9,145 +9,311 @@ body {
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    border: 0;
 }
 
 .eventpro {
-    --ink: #192821;
-    --muted: #52635a;
-    --green: #245b47;
-    --border: #dce5de;
+    --ink: #181931;
+    --purple: #44174e;
+    --plum: #662249;
+    --berry: #a34054;
+    --amber: #eda05b;
+    --blush: #e9bcb9;
+    --surface: #fff;
+    --canvas: #fcf7f5;
+    --muted: #685768;
+    --border: #ecdcdf;
+    --shadow: 0 12px 30px rgb(68 23 78 / 7%);
 
-    width: min(1120px, calc(100% - 3rem));
-    margin: 0 auto;
-    padding-bottom: 4rem;
+    min-height: 100vh;
+    background: var(--canvas);
     color: var(--ink);
+    font: 1rem/1.55 system-ui, sans-serif;
     text-align: left;
 }
 
+.eventpro *,
+.eventpro *::before,
+.eventpro *::after {
+    box-sizing: border-box;
+}
+
 .eventpro-header {
-    padding: 1.35rem 0;
-    border-bottom: 1px solid var(--border);
+    background: var(--ink);
+    color: white;
 }
 
-.eventpro-header h1 {
+.header-inner,
+.page-shell {
+    width: min(1200px, calc(100% - 3rem));
+    margin-inline: auto;
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding-block: 0.85rem;
+}
+
+.primary-nav,
+.header-account,
+.event-form-actions,
+.modal-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.eventpro button,
+.header-signin {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: white;
+    color: var(--purple);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.eventpro button:hover:not(:disabled),
+.header-signin:hover {
+    box-shadow: inset 0 0 0 100px rgb(163 64 84 / 9%);
+}
+
+.eventpro button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.eventpro-header button,
+.eventpro-header .header-signin {
+    border-color: transparent;
+    background: transparent;
+    color: #fff2f0;
+    font-size: 0.9rem;
+}
+
+.eventpro-header .brand {
+    padding-inline: 0;
+    font-size: 1.4rem;
+    letter-spacing: -0.045em;
+}
+
+.brand strong {
+    color: var(--amber);
+}
+
+.brand-icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    background: var(--amber);
+    color: var(--ink);
+}
+
+.primary-nav [aria-current="page"] {
+    background: var(--purple);
+    border-color: #825589;
+}
+
+.eventpro-header .header-cta {
+    background: var(--amber);
+    color: var(--ink);
+}
+
+.account-name {
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--blush);
+    font-size: 0.9rem;
+}
+
+.eventpro :focus-visible {
+    outline: 2px solid var(--berry);
+    outline-offset: 3px;
+}
+
+.eventpro-header :focus-visible {
+    outline-color: var(--amber);
+}
+
+.page-shell {
+    padding-block: clamp(1.25rem, 3.5vw, 2.75rem) 4rem;
+}
+
+.event-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-items: center;
+    min-height: clamp(230px, 30vw, 340px);
+    margin-bottom: clamp(1.75rem, 4vw, 3rem);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    border-radius: 1.5rem;
+    background: linear-gradient(115deg, var(--ink), var(--purple) 62%, var(--plum));
+    color: white;
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 1;
+}
+
+.event-hero h1 {
     margin: 0;
-    font-size: 1.75rem;
-    font-weight: 750;
-    letter-spacing: -0.06em;
+    font-size: clamp(2.6rem, 6vw, 5.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.065em;
 }
 
-.eventpro-header span {
-    color: var(--green);
+.event-hero p {
+    margin: 1rem 0 0;
+    color: #f9dedc;
+}
+
+.hero-art {
+    position: absolute;
+    inset: 0 0 0 55%;
+    pointer-events: none;
+}
+
+.hero-art i {
+    position: absolute;
+    display: block;
+    top: 26%;
+    left: 10%;
+    width: 120%;
+    height: 52%;
+    transform: rotate(-33deg);
+    border-radius: 999px;
+    background: var(--berry);
+}
+
+.hero-art i:nth-child(2) {
+    top: 44%;
+    left: 19%;
+    background: var(--amber);
+}
+
+.hero-art i:nth-child(3) {
+    top: 63%;
+    left: 27%;
+    background: var(--blush);
 }
 
 .eventpro-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
-    grid-template-areas: "events account";
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.25rem);
     align-items: start;
-    gap: clamp(1.5rem, 4vw, 3rem);
-    margin-top: clamp(2rem, 5vw, 3.75rem);
 }
 
-.events-panel {
-    grid-area: events;
+.eventpro-layout.with-account {
+    grid-template-columns: minmax(0, 1fr) minmax(235px, 285px);
+}
+
+.events-panel,
+.event-grid>* {
     min-width: 0;
 }
 
-.account-panel {
-    grid-area: account;
-    padding: 1.5rem;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 8px 26px rgb(25 40 33 / 6%);
-}
-
-.eventpro h2 {
-    margin: 0 0 1rem;
+.eventpro h2,
+.eventpro h3 {
+    margin: 0;
+    line-height: 1.15;
     letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
 }
 
 .events-panel h2 {
-    font-size: clamp(1.85rem, 3vw, 2.6rem);
-    line-height: 1.15;
+    margin-bottom: 1.1rem;
+    font-size: clamp(1.7rem, 3vw, 2.45rem);
+}
+
+.events-panel button+h2 {
+    margin-top: 1rem;
+}
+
+.events-panel section>.primary-button {
+    margin-bottom: 1rem;
+}
+
+.account-panel,
+.event-detail,
+.event-card,
+.signup-dialog,
+.modal-content,
+.empty-state {
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.account-panel,
+.event-detail,
+.modal-content {
+    padding: clamp(1.15rem, 3vw, 1.75rem);
 }
 
 .account-panel h2 {
+    margin-bottom: 1.15rem;
     font-size: 1.35rem;
 }
 
-.account-panel p,
-.eventpro [role="status"] {
-    color: var(--muted);
-}
-
-.account-panel form {
+.eventpro form {
     display: grid;
-    gap: 0.9rem;
+    gap: 1rem;
 }
 
-.account-panel label {
+.eventpro label {
     display: block;
-    color: var(--ink);
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 0.92rem;
+    font-weight: 650;
 }
 
-.account-panel :is(input, select) {
+.eventpro :is(input, select, textarea) {
     display: block;
-    box-sizing: border-box;
     width: 100%;
     min-height: 44px;
     margin-top: 0.35rem;
-    padding: 0.6rem 0.75rem;
-    border: 1px solid #bdcbc1;
-    border-radius: 8px;
-    background: #fcfdfb;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid #cbb4c5;
+    border-radius: 0.6rem;
+    background: var(--canvas);
     color: var(--ink);
     font: inherit;
 }
 
-.eventpro button {
-    min-height: 44px;
-    padding: 0.65rem 1rem;
-    border: 1px solid #bccdc2;
-    border-radius: 8px;
-    background: #fff;
-    color: var(--green);
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
+.eventpro textarea {
+    resize: vertical;
 }
 
-.eventpro button[type="submit"] {
-    border-color: var(--green);
-    background: var(--green);
-    color: #fff;
-}
-
-.eventpro button:hover:not(:disabled) {
-    filter: brightness(0.94);
-}
-
-.eventpro button:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.eventpro :is(button, input, select):focus-visible {
-    outline: 2px solid var(--green);
-    outline-offset: 3px;
-}
-
-.eventpro [role="alert"] {
-    color: #a12626;
+.eventpro button[type="submit"],
+.eventpro .primary-button {
+    border-color: var(--purple);
+    background: var(--purple);
+    color: white;
 }
 
 .event-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
     gap: 1rem;
 }
 
@@ -156,79 +322,117 @@ body {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.65rem;
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 3px 14px rgb(25 40 33 / 4%);
+    padding: 1.2rem;
     overflow-wrap: anywhere;
 }
 
 .event-card h3 {
-    margin: 0;
-    font-size: 1.1rem;
-    line-height: 1.35;
+    font-size: 1.25rem;
 }
 
-.event-card p,
-.event-card time {
+.event-card :is(p, time),
+.account-panel form p {
     margin: 0;
+}
+
+.event-card :is(p, time),
+.event-detail dd,
+.event-description,
+.modal-content p,
+.eventpro [role="status"],
+.empty-state {
     color: var(--muted);
+}
+
+.public-events .event-card {
+    border-top: 4px solid var(--berry);
+}
+
+.event-card .event-price,
+.event-card .event-status {
+    padding: 0.15rem 0.65rem;
+    border-radius: 999px;
+    background: #f6e5e6;
+    color: var(--plum);
+    font-weight: 700;
+    font-size: 0.85rem;
 }
 
 .event-card .event-price {
     margin-top: auto;
-    padding: 0.25rem 0.65rem;
-    border-radius: 999px;
-    background: #e8f2eb;
-    color: var(--green);
+}
+
+.event-status {
+    text-transform: capitalize;
+}
+
+.event-card [data-status="published"] {
+    background: #f9e5d1;
+    color: var(--ink);
+}
+
+.public-events .event-card>button {
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 0.4rem;
+}
+
+.eventpro [role="alert"] {
+    color: #8d2544;
+}
+
+.empty-state {
+    padding: 1.5rem;
+}
+
+.event-detail {
+    max-width: 780px;
+}
+
+.event-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.event-detail dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.7rem 1.25rem;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--canvas);
+}
+
+.event-detail dt {
     font-weight: 700;
 }
 
-@media (max-width: 760px) {
-    .eventpro {
-        width: calc(100% - 2rem);
-    }
-
-    .eventpro-layout {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-            "account"
-            "events";
-        gap: 1.75rem;
-    }
+.event-detail dd,
+.attendance-grid dd {
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
-.eventpro-welcome {
-    margin: 0.9rem 0 0;
-    color: var(--muted);
-    font-size: 1.1rem;
+.ticket-booking {
+    justify-items: start;
 }
 
-.eventpro-welcome strong {
-    color: var(--ink);
-}
-
-.eventpro-welcome+.eventpro-layout {
-    margin-top: 1.25rem;
+.ticket-booking input {
+    width: 7rem;
 }
 
 .signup-dialog {
-    box-sizing: border-box;
-    width: min(700px, calc(100% - 2rem));
+    width: min(650px, calc(100% - 2rem));
     max-height: calc(100dvh - 2rem);
     margin: auto;
     padding: clamp(1.25rem, 4vw, 2rem);
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #fff;
     color: var(--ink);
-    box-shadow: 0 24px 70px rgb(25 40 33 / 22%);
+    overflow: auto;
 }
 
-.signup-dialog::backdrop {
-    background: rgb(18 33 26 / 48%);
+.signup-dialog::backdrop,
+.modal-overlay {
+    background: rgb(24 25 49 / 65%);
 }
 
 .signup-dialog-close {
@@ -237,228 +441,104 @@ body {
     right: 0.75rem;
 }
 
-.signup-dialog form {
-    display: grid;
-    gap: 0.85rem;
-    margin: 0;
-}
-
 .signup-dialog h2 {
-    padding-right: 3rem;
-}
-
-.signup-dialog label {
-    display: block;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-.signup-dialog :is(input, select) {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 44px;
-    margin-top: 0.35rem;
-    padding: 0.6rem 0.75rem;
-    border: 1px solid #bdcbc1;
-    border-radius: 8px;
-    background: #fcfdfb;
-    color: var(--ink);
-    font: inherit;
-}
-
-.event-detail {
-    padding: clamp(1.25rem, 4vw, 2rem);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: #fff;
-}
-
-.event-detail h2 {
-    margin-top: 1.25rem;
-}
-
-.event-description {
-    color: var(--muted);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.event-detail dt {
-    font-weight: 650;
-}
-
-.event-detail dd {
-    margin: 0.25rem 0 0.85rem;
-    color: var(--muted);
-}
-
-.ticket-booking {
-    display: grid;
-    justify-items: start;
-    gap: 0.8rem;
-}
-
-.ticket-booking input {
-    display: block;
-    width: 7rem;
-    margin-top: 0.4rem;
-    padding: 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font: inherit;
-}
-
-.create-event-form {
-    display: grid;
-    gap: 1rem;
-    margin: 1rem 0 1.5rem;
-}
-
-.create-event-form label {
-    display: grid;
-    gap: 0.35rem;
-    font-weight: 600;
-}
-
-.create-event-form :is(input, select, textarea) {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: #fcfdfb;
-    color: var(--ink);
-    font: inherit;
-}
-
-.create-event-form fieldset {
-    display: grid;
-    gap: 0.75rem;
-    min-width: 0;
-    margin: 0;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-}
-
-.event-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-}
-
-.create-event-dialog {
-    width: min(660px, calc(100% - 2rem));
-}
-
-.create-event-dialog .create-event-form {
-    display: grid;
-    gap: 1rem;
-}
-
-.create-event-dialog textarea {
-    box-sizing: border-box;
-    width: 100%;
-    margin-top: 0.35rem;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid #bdcbc1;
-    border-radius: 8px;
-    background: #fcfdfb;
-    color: var(--ink);
-    font: inherit;
-    resize: vertical;
+    margin-bottom: 1rem;
+    padding-right: 5rem;
 }
 
 .create-event-form fieldset {
     min-width: 0;
     margin: 0;
-    padding: 0.75rem;
+    padding: 0.9rem;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 0.65rem;
 }
 
 .event-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 0.85rem;
 }
 
-.event-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
+[aria-labelledby="check-in-heading"]>.event-card {
+    max-width: 520px;
+    align-items: stretch;
 }
 
 .attendance-grid dd {
-    margin: 0;
-    color: var(--green);
+    color: var(--plum);
     font-size: 2rem;
     font-weight: 750;
     font-variant-numeric: tabular-nums;
 }
 
-/* The dark background overlay */
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.5);
-    /* Semi-transparent black */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
 }
 
-/* The actual white box */
 .modal-content {
-    background: white;
-    padding: 24px;
-    border-radius: 8px;
-    max-width: 400px;
-    width: 90%;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    width: min(100%, 440px);
+    max-height: 100%;
+    overflow: auto;
 }
 
-.modal-content h3 {
-    margin-top: 0;
-    margin-bottom: 12px;
-}
-
-.modal-content p {
-    margin-bottom: 24px;
-    color: #444;
-}
-
-/* Buttons container */
 .modal-actions {
-    display: flex;
     justify-content: flex-end;
-    gap: 12px;
 }
 
-/* Button styles (adjust to match your app's theme) */
-.btn-secondary {
-    padding: 8px 16px;
-    background: #f0f0f0;
-    color: #333;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.btn-danger {
-    padding: 8px 16px;
-    background: #d9534f;
-    /* A standard "danger" red */
+.eventpro .btn-danger {
+    background: var(--berry);
+    border-color: var(--berry);
     color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
 }
 
-.btn-danger:hover {
-    background: #c9302c;
+.capitalize {
+    text-transform: capitalize;
+}
+
+@media (max-width: 850px) {
+    .primary-nav {
+        order: 1;
+        width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .header-inner,
+    .page-shell {
+        width: calc(100% - 2rem);
+    }
+
+    .eventpro-layout.with-account {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero-art {
+        left: 69%;
+        opacity: 0.6;
+    }
+}
+
+@media (max-width: 400px) {
+    .event-hero {
+        padding: 1.15rem;
+    }
+
+    .hero-art {
+        opacity: 0.35;
+    }
+
+    .primary-nav {
+        gap: 0.35rem;
+    }
+
+    .primary-nav button {
+        padding-inline: 0.55rem;
+    }
 }

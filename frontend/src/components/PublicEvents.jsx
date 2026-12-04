@@ -43,13 +43,13 @@ export default function PublicEvents({ onSelectEvent }) {
     }, []);
 
     return (
-        <section aria-labelledby="events-heading">
+        <section className="public-events" aria-labelledby="events-heading">
             <h2 id="events-heading">Upcoming events</h2>
 
             {loading && <p role="status">Loading events…</p>}
             {error && <p role="alert">{error}</p>}
             {!loading && !error && events.length === 0 && (
-                <p>No upcoming events yet.</p>
+                <p className="empty-state">No upcoming events yet.</p>
             )}
 
             <div className="event-grid">
@@ -65,7 +65,12 @@ export default function PublicEvents({ onSelectEvent }) {
                                 ? "Free"
                                 : ticketPrice.format(event.price_cents / 100)}
                         </p>
-                        <button type="button" onClick={() => onSelectEvent(event.id)}>View Event</button>
+                        <button
+                            type="button"
+                            onClick={() => onSelectEvent(event.id)}
+                        >
+                            View event <span aria-hidden="true">↗</span>
+                        </button>
                     </article>
                 ))}
             </div>

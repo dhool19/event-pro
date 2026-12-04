@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import SignupDialog from "./components/SignupDialog";
 import PublicEvents from "./components/PublicEvents";
 import EventDetails from "./components/EventDetails";
@@ -16,8 +16,18 @@ export default function App() {
   const [showSignup, setShowSignup] = useState(false);
   const [signupMessage, setSignupMessage] = useState("");
   const [selectedEventId, setSelectedEventId] = useState(null);
-  const [showMyTickets, setShowMyTickets] = useState(false);
-  const [showOrganizerDashboard, setShowOrganizerDashboard] = useState(false);
+  const [page, setPage] = useState("events");
+
+  const signInDialogRef = useRef(null);
+
+  function openSignin() {
+    setError("");
+    const dialog = signInDialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }
+
   const canManageEvents =
     session?.user.role === "organizer" || session?.user.role === "admin";
 
@@ -34,6 +44,7 @@ export default function App() {
         const profileResponse = await fetch(`${API_BASE_URL}/auth/me`, {
           headers: { Authorization: `Bearer ${storedToken}` },
         });
+
         if (profileResponse.ok) {
           const user = await profileResponse.json();
           setSession({ accessToken: storedToken, user });
@@ -46,6 +57,7 @@ export default function App() {
         setCheckingAuth(false);
       }
     }
+
     restoreSession();
   }, []);
 
@@ -63,19 +75,20 @@ export default function App() {
         body: JSON.stringify({
           email: formData.get("email"),
           password: formData.get("password"),
-        })
-      })
-      if (loginResponse.status == 401) {
+        }),
+      });
+
+      if (loginResponse.status === 401) {
         setError("Invalid Email or Password");
         return;
       }
+
       if (!loginResponse.ok) {
         setError("Login failed. Check your details and try again.");
         return;
       }
 
       const { access_token: accessToken } = await loginResponse.json();
-
       localStorage.setItem("eventpro_token", accessToken);
 
       const profileResponse = await fetch(`${API_BASE_URL}/auth/me`, {
@@ -89,136 +102,206 @@ export default function App() {
       }
 
       const user = await profileResponse.json();
+
+      signInDialogRef.current?.close();
+
       setSession({ accessToken, user });
     } catch {
-      setError("Could not connect to EventPro. Check backend.")
+      setError("Could not connect to EventPro. Check backend.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  function openEvents() {
+    setSelectedEventId(null);
+    setPage("events");
+  }
+
+  function openSignup() {
+    setSignupMessage("");
+    setShowSignup(true);
+  }
+
   function handleLogout() {
     localStorage.removeItem("eventpro_token");
     setSession(null);
+    openEvents();
   }
 
   if (checkingAuth) {
-    return <main><p>Loading EventPro...</p></main>;
+    return (
+      <main className="eventpro">
+        <p role="status">Loading EventPro…</p>
+      </main>
+    );
   }
 
   return (
-    <main className="eventpro">
+    <div className="eventpro">
       <header className="eventpro-header">
-        <h1>Event<span>Pro</span></h1>
+        <div className="header-inner">
+          <button className="brand" type="button" onClick={openEvents}>
+            <span className="brand-icon" aria-hidden="true">✦</span>
+            <span>Event<strong>Pro</strong></span>
+          </button>
+
+          <nav className="primary-nav" aria-label="Main navigation">
+            <button
+              type="button"
+              aria-current={page === "events" ? "page" : undefined}
+              onClick={openEvents}
+            >
+              Browse events
+            </button>
+
+            {session && (
+              <button
+                type="button"
+                aria-current={page === "tickets" ? "page" : undefined}
+                onClick={() => setPage("tickets")}
+              >
+                My tickets
+              </button>
+            )}
+
+            {canManageEvents && (
+              <button
+                type="button"
+                aria-current={page === "organizer" ? "page" : undefined}
+                onClick={() => setPage("organizer")}
+              >
+                Organizer dashboard
+              </button>
+            )}
+          </nav>
+
+          <div className="header-account">
+            {session ? (
+              <>
+                <span className="account-name capitalize">{session.user.first_name}</span>
+                <button type="button" onClick={handleLogout}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <button className="header-signin" type="button" onClick={openSignin}>
+                  Sign in
+                </button>
+                <button className="header-cta" type="button" onClick={openSignup}>
+                  Create account
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </header>
-      {session && (
-        <p className="eventpro-welcome">
-          Welcome, <strong>{session.user.first_name}</strong>
-        </p>
+
+      <main className="page-shell">
+        {page === "events" && selectedEventId === null && (
+          <section className="event-hero" aria-labelledby="hero-heading">
+            <div className="hero-copy">
+              <h1 id="hero-heading">Find your next<br />event.</h1>
+              <p>Explore upcoming events and book your tickets.</p>
+            </div>
+            <div className="hero-art" aria-hidden="true">
+              <i /><i /><i />
+            </div>
+          </section>
+        )}
+
+        <div className="eventpro-layout">
+          <div className="events-panel">
+            {page === "organizer" && canManageEvents ? (
+              <OrganizerDashboard
+                accessToken={session.accessToken}
+                onBack={openEvents}
+              />
+            ) : session && page === "tickets" ? (
+              <MyTickets
+                accessToken={session.accessToken}
+                buyerName={[session.user.first_name, session.user.last_name]
+                  .filter(Boolean)
+                  .join(" ")}
+                onBack={openEvents}
+              />
+            ) : selectedEventId === null ? (
+              <PublicEvents onSelectEvent={setSelectedEventId} />
+            ) : (
+              <EventDetails
+                key={selectedEventId}
+                eventId={selectedEventId}
+                accessToken={session?.accessToken}
+                buyerName={[session?.user.first_name, session?.user.last_name]
+                  .filter(Boolean)
+                  .join(" ")}
+                onBack={() => setSelectedEventId(null)}
+              />
+            )}
+          </div>
+        </div>
+      </main>
+
+      {!session && (
+        <dialog
+          ref={signInDialogRef}
+          className="signup-dialog signin-dialog"
+          aria-labelledby="signin-heading"
+        >
+          <button
+            type="button"
+            className="signup-dialog-close"
+            aria-label="Close sign-in"
+            onClick={() => signInDialogRef.current?.close()}
+          >
+            ×
+          </button>
+
+          <h2 id="signin-heading">Sign in</h2>
+
+          <form onSubmit={handleLogin}>
+            {signupMessage && <p role="status">{signupMessage}</p>}
+
+            <div>
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoFocus
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </div>
+
+            {error && <p role="alert">{error}</p>}
+
+            <button type="submit" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        </dialog>
       )}
 
-      <div className="eventpro-layout">
-        <aside className="account-panel" aria-label="Your EventPro account">
-          {session ? (
-            <section>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMyTickets(true);
-                  setShowOrganizerDashboard(false);
-                }}
-              >
-                My Tickets
-              </button>
-
-              {canManageEvents && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowMyTickets(false);
-                    setSelectedEventId(null);
-                    setShowOrganizerDashboard(true);
-                  }}
-                >
-                  Organizer Dashboard
-                </button>
-              )}
-
-              <p>Account type: {session.user.role}</p>
-              <button type="button" onClick={handleLogout}>Sign out</button>
-            </section>
-          ) : (
-            <form onSubmit={handleLogin}>
-              <div><label htmlFor="email">Email</label>
-                <input id="email" name="email" type="email" autoComplete="email" required />
-              </div>
-              <div>
-                <label htmlFor="password">Password</label>
-                <input id="password" name="password" type="password" autoComplete="current-password" required />
-              </div>
-              <button type="submit" disabled={submitting}>
-                {submitting ? "Signing in..." : "Sign in"}
-              </button>
-              {error && <p role="alert">{error}</p>}
-              {signupMessage && <p role="status">{signupMessage}</p>}
-
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  setSignupMessage("");
-                  setShowSignup(true);
-                }}
-              >
-                Create account
-              </button>
-            </form>
-          )}
-        </aside>
-        <div className="events-panel">
-          {showOrganizerDashboard && canManageEvents ? (
-            <OrganizerDashboard
-              accessToken={session.accessToken}
-              onBack={() => setShowOrganizerDashboard(false)}
-            />
-          ) : session && showMyTickets ? (
-            <MyTickets
-              accessToken={session.accessToken}
-              buyerName={[session.user.first_name, session.user.last_name]
-                .filter(Boolean)
-                .join(" ")}
-              onBack={() => {
-                setSelectedEventId(null);
-                setShowMyTickets(false);
-              }}
-            />
-          ) : selectedEventId === null ? (
-            <PublicEvents onSelectEvent={setSelectedEventId} />
-          ) : (
-            <EventDetails
-              key={selectedEventId}
-              eventId={selectedEventId}
-              accessToken={session?.accessToken}
-              buyerName={[session?.user.first_name, session?.user.last_name]
-                .filter(Boolean)
-                .join(" ")}
-              onBack={() => setSelectedEventId(null)}
-            />
-          )}
-        </div>
-      </div>
-
-      {
-        !session && showSignup && (
-          <SignupDialog
-            onDismiss={() => setShowSignup(false)}
-            onRegistered={() => {
-              setShowSignup(false);
-              setSignupMessage("Account created. You can now sign in.");
-            }}
-          />
-        )
-      }
-    </main >
-  )
+      {!session && showSignup && (
+        <SignupDialog
+          onDismiss={() => setShowSignup(false)}
+          onRegistered={() => {
+            setShowSignup(false);
+            setSignupMessage("Account created. You can now sign in.");
+          }}
+        />
+      )}
+    </div>
+  );
 }

@@ -42,17 +42,15 @@ export default function MyTickets({ accessToken, buyerName, onBack }) {
         setBookingToCancel(booking);
     };
 
-    // 2. Close the modal without doing anything
     const closeModal = () => {
         setBookingToCancel(null);
     };
 
-    // 3. User clicked "Yes, Cancel" in the modal
     const confirmCancel = async () => {
         if (!bookingToCancel) return;
 
         const booking = bookingToCancel;
-        setBookingToCancel(null); // Close modal immediately
+        setBookingToCancel(null);
         setError("");
         setCancellingId(booking.id);
 
@@ -128,7 +126,6 @@ export default function MyTickets({ accessToken, buyerName, onBack }) {
                 ))}
             </div>
 
-            {/* CUSTOM MODAL */}
             {bookingToCancel && (
                 <div className="modal-overlay">
                     <div className="modal-content">

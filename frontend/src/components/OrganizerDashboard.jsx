@@ -122,6 +122,7 @@ export default function OrganizerDashboard({ accessToken, onBack }) {
                     setEditingEvent(null);
                     setShowCreateForm(true);
                 }}
+                className="primary-button"
                 disabled={!events}
             >
                 Create event
@@ -160,9 +161,9 @@ export default function OrganizerDashboard({ accessToken, onBack }) {
                 {events?.map((event) => (
                     <article className="event-card" key={event.id}>
                         <h3>{event.title}</h3>
-                        <p>Status: {event.status}</p>
+                        <p className="event-status" data-status={event.status}> {event.status} </p>
 
-                        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                        <div className="event-form-actions">
                             {event.status === "draft" && (
                                 <>
                                     <button
