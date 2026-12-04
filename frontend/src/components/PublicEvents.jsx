@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+const eventDate = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Europe/Berlin",
+});
+
+const ticketPrice = new Intl.NumberFormat("en-IE", {
+    style: "currency",
+    currency: "EUR",
+});
+
+export default function PublicEvents({ onSelectEvent }) {
+    const [events, setEvents] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadEvents() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/events`, {
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) throw new Error("Could not load events.");
+                setEvents(await response.json());
+            } catch {
+                if (!controller.signal.aborted) {
+                    setError("Could not load events. Refresh the page to try again.");
+                }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+
+        loadEvents();
+        return () => controller.abort();
+    }, []);
+
+    return (
+        <section aria-labelledby="events-heading">
+            <h2 id="events-heading">Upcoming events</h2>
+
+            {loading && <p role="status">Loading events…</p>}
+            {error && <p role="alert">{error}</p>}
+            {!loading && !error && events.length === 0 && (
+                <p>No upcoming events yet.</p>
+            )}
+
+            <div className="event-grid">
+                {events.map((event) => (
+                    <article className="event-card" key={event.id}>
+                        <h3>{event.title}</h3>
+                        <time dateTime={event.starts_at}>
+                            {eventDate.format(new Date(event.starts_at))}
+                        </time>
+                        <p>{event.venue_name}, {event.city}</p>
+                        <p className="event-price">
+                            {event.price_cents === 0
+                                ? "Free"
+                                : ticketPrice.format(event.price_cents / 100)}
+                        </p>
+                        <button type="button" onClick={() => onSelectEvent(event.id)}>View Event</button>
+                    </article>
+                ))}
+            </div>
+        </section>
+    );
+}
