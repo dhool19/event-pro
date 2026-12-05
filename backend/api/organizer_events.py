@@ -138,6 +138,33 @@ async def publish_event(
     return event
 
 
+@router.post("/{event_id}/cancel", response_model=EventRead)
+async def cancel_event(
+    event_id: int,
+    actor: User = Depends(require_organizer_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    event = await get_manageable_event(db, event_id, actor)
+    if event.status == "cancelled":
+        return event
+
+    if event.status != "published":
+        raise HTTPException(
+            status_code=409, detail="Only published events can be cancelled."
+        )
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if event.starts_at <= now:
+        raise HTTPException(
+            status_code=409, detail="An event cannot be cancelled after it starts."
+        )
+
+    event.status = "cancelled"
+    await db.commit()
+    await db.refresh(event)
+    return event
+
+
 @router.post("/{event_id}/check-in", response_model=TicketCheckInRead)
 async def check_in_ticket(
     event_id: int,

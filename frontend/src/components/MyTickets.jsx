@@ -104,7 +104,7 @@ export default function MyTickets({ accessToken, buyerName, onBack }) {
                         <h3>{booking.event_title}</h3>
                         <p>
                             {booking.quantity} {booking.quantity === 1 ? "ticket" : "tickets"}
-                            {" · "}{booking.status}
+                            {" · "}{booking.event_status === "cancelled" ? "Event cancelled" : booking.status}
                         </p>
                         {booking.can_download && (
                             <TicketDownloadButton
