@@ -7,30 +7,41 @@ export default function EventAttendance({ event, accessToken, onBack }) {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
     const [refreshVersion, setRefreshVersion] = useState(0);
+    const [bookings, setBookings] = useState([]);
 
     useEffect(() => {
         const controller = new AbortController();
 
         async function loadAttendance() {
             try {
-                const response = await fetch(
-                    `${API_BASE_URL}/organizer/events/${event.id}/attendance`,
-                    {
-                        headers: { Authorization: `Bearer ${accessToken}` },
-                        signal: controller.signal,
-                    },
-                );
+                const eventUrl = `${API_BASE_URL}/organizer/events/${event.id}`;
+                const options = {
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                    signal: controller.signal,
+                };
 
-                if (!response.ok) {
-                    throw new Error(
-                        response.status === 401
-                            ? "Please sign in again to view attendance."
-                            : "Could not load attendance. Try refreshing.",
-                    );
+                const [summaryResponse, bookingsResponse] = await Promise.all([
+                    fetch(`${eventUrl}/attendance`, options),
+                    fetch(`${eventUrl}/registrations`, options),
+                ]);
+
+                if (summaryResponse.status === 401 || bookingsResponse.status === 401) {
+                    throw new Error("Please sign in again to view attendance.");
                 }
 
-                const data = await response.json();
-                if (!controller.signal.aborted) setSummary(data);
+                if (!summaryResponse.ok || !bookingsResponse.ok) {
+                    throw new Error("Could not load attendance. Try refreshing.");
+                }
+
+                const [summaryData, bookingData] = await Promise.all([
+                    summaryResponse.json(),
+                    bookingsResponse.json(),
+                ]);
+
+                if (!controller.signal.aborted) {
+                    setSummary(summaryData);
+                    setBookings(bookingData);
+                }
             } catch (error) {
                 if (!controller.signal.aborted) setError(error.message);
             } finally {
@@ -75,6 +86,37 @@ export default function EventAttendance({ event, accessToken, onBack }) {
                         <dd>{summary.not_checked_in}</dd>
                     </div>
                 </dl>
+            )}
+
+            {summary && (
+                <section aria-labelledby="bookings-heading">
+                    <h3 id="bookings-heading">Bookings</h3>
+
+                    {bookings.length === 0 ? (
+                        <p>No confirmed bookings yet.</p>
+                    ) : (
+                        <div className="attendance-table-wrap">
+                            <table className="attendance-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Booked by</th>
+                                        <th scope="col">Tickets booked</th>
+                                        <th scope="col">Checked in</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bookings.map((booking) => (
+                                        <tr key={booking.registration_id}>
+                                            <th scope="row">{booking.buyer_name}</th>
+                                            <td>{booking.booked}</td>
+                                            <td>{booking.checked_in}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
             )}
         </section>
     );

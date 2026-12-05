@@ -519,6 +519,25 @@ body {
     text-transform: capitalize;
 }
 
+.attendance-table-wrap {
+    overflow-x: auto;
+}
+
+.attendance-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.attendance-table :is(th, td) {
+    padding: 0.8rem;
+    border-bottom: 1px solid #e6dfe7;
+}
+
+.attendance-table thead {
+    background: #f4edf5;
+}
+
 @media (max-width: 850px) {
     .primary-nav {
         order: 1;

@@ -236,3 +236,42 @@ async def read_attendance(
         "checked_in": checked_in,
         "not_checked_in": booked - checked_in,
     }
+
+
+@router.get("/{event_id}/registrations")
+async def list_event_registrations(
+    event_id: int,
+    actor: User = Depends(require_organizer_or_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_manageable_event(db, event_id, actor)
+
+    statement = (
+        select(
+            Registration.id,
+            User.name,
+            func.count(Ticket.id),
+            func.count(Ticket.checked_in_at),
+        )
+        .select_from(Registration)
+        .join(User, User.id == Registration.user_id)
+        .join(Ticket, Ticket.registration_id == Registration.id)
+        .where(
+            Registration.event_id == event_id,
+            Registration.status == "confirmed",
+        )
+        .group_by(Registration.id, User.name)
+        .order_by(Registration.id.desc())
+    )
+
+    result = await db.execute(statement)
+
+    return [
+        {
+            "registration_id": registration_id,
+            "buyer_name": buyer_name,
+            "booked": booked,
+            "checked_in": checked_in,
+        }
+        for registration_id, buyer_name, booked, checked_in in result.all()
+    ]
