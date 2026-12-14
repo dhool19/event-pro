@@ -1,3 +1,5 @@
+import phonenumbers
+from pydantic import field_validator
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -24,16 +26,34 @@ class UserCreate(BaseModel):
     dob: PastDate
     state: GermanState
     role: Literal["attendee", "organizer"]
-    phone_number: str = Field(
-        pattern=r"^\+[1-9][0-9]{1,14}$",
-        max_length=16,
-    )
+    phone_number: str = Field(max_length=16)
     email: EmailStr = Field(max_length=255)
     password: str = Field(min_length=15, max_length=128)
+    confirm_password: str = Field(min_length=1, max_length=128)
 
+    @field_validator("phone_number", mode="before")
     @classmethod
+    def validate_german_phone(cls, v: str) -> str:
+        if not isinstance(v, str):
+            raise ValueError("Phone number must not be string")
+        v = v.strip()
+        try:
+            parsed = phonenumbers.parse(v, "DE")
+        except phonenumbers.NumberParseException:
+            raise ValueError("Invalid phone number format")
+
+        if not phonenumbers.is_valid_number(parsed):
+            raise ValueError("Invalid German phone number")
+
+        if parsed.country_code != 49:
+            raise ValueError("Only German phone numbers are allowed")
+
+        return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+
     @model_validator(mode="after")
     def validate(self):
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
         if len(f"{self.first_name} {self.last_name}") > 120:
             raise ValueError("Full name must be at most 120 characters.")
         return self

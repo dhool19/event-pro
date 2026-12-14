@@ -40,7 +40,7 @@ class User(Base):
     first_name = Column(String(60), nullable=False)
     last_name = Column(String(60), nullable=False)
     dob = Column(Date, nullable=False)
-    phone_number = Column(String(16), nullable=False)
+    phone_number = Column(String(16), nullable=False, unique=True, index=True)
     state = Column(
         Enum(GermanState, name="german_state", validate_strings=True),
         nullable=False,
@@ -60,4 +60,19 @@ class User(Base):
         value = value.strip()
         if not value:
             raise ValueError(f"{key} cannot be empty")
+        return value
+
+    @validates("phone_number")
+    def validate_phone(self, key, value):
+        if value is None:
+            return None
+
+        value = value.strip()
+
+        if not value.startswith("+49"):
+            raise ValueError("Phone number must start with +49")
+
+        if len(value) > 16:
+            raise ValueError("Phone number too long")
+
         return value

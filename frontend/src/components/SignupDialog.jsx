@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -8,6 +9,9 @@ export default function SignupDialog({ onDismiss, onRegistered }) {
     const [statesError, setStatesError] = useState("");
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [phoneError, setPhoneError] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -67,7 +71,7 @@ export default function SignupDialog({ onDismiss, onRegistered }) {
                 return;
             }
         } catch {
-            setError("Could not connect to EventPro. Check that FastAPI is running.");
+            setError("Could not connect to EventPro. Check that backend is running.");
             return;
         } finally {
             setSubmitting(false);
@@ -131,8 +135,23 @@ export default function SignupDialog({ onDismiss, onRegistered }) {
                         type="tel"
                         autoComplete="tel"
                         placeholder="+4915123456789"
+                        maxLength={16}
                         required
+                        onChange={(e) => {
+                            const value = e.target.value.trim();
+                            if (!value) {
+                                setPhoneError("");
+                                return;
+                            }
+                            const parsed = parsePhoneNumberFromString(value, "DE");
+                            if (!parsed || !parsed.isValid() || parsed.country !== "DE") {
+                                setPhoneError("Enter a valid German number, e.g. +4915123456789");
+                            } else {
+                                setPhoneError("");
+                            }
+                        }}
                     />
+                    {phoneError && <p role="alert">{phoneError}</p>}
                 </label>
 
                 <label>
@@ -168,17 +187,49 @@ export default function SignupDialog({ onDismiss, onRegistered }) {
 
                 <label>
                     Password
-                    <input
-                        name="password"
-                        type="password"
-                        autoComplete="new-password"
-                        minLength={15}
-                        maxLength={128}
-                        required
-                    />
+                    <div className="password-field">
+                        <input
+                            name="password"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={15}
+                            maxLength={128}
+                            required
+                        />
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            onClick={() => setShowPassword((prev) => !prev)}
+                        >
+                            {showPassword ? "🙈" : "👁️"}
+                        </button>
+                    </div>
                 </label>
 
-                <button type="submit" disabled={submitting || states.length === 0}>
+                <label>
+                    Confirm password
+                    <div className="password-field">
+                        <input
+                            name="confirm_password"
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            minLength={15}
+                            maxLength={128}
+                            required
+                        />
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                            onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        >
+                            {showConfirmPassword ? "🙈" : "👁️"}
+                        </button>
+                    </div>
+                </label>
+
+                <button type="submit" disabled={submitting || states.length === 0 || Boolean(phoneError)}>
                     {submitting ? "Creating account…" : "Create account"}
                 </button>
 

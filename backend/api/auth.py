@@ -26,9 +26,9 @@ async def register_user(data: UserCreate, db: AsyncSession = Depends(get_db)):
     password_hash = await run_in_threadpool(hash_password, data.password)
 
     user = User(
-        name=f"{data.first_name} {data.last_name}",
-        first_name=data.first_name,
-        last_name=data.last_name,
+        name=f"{data.first_name} {data.last_name}".lower(),
+        first_name=data.first_name.lower(),
+        last_name=data.last_name.lower(),
         email=email,
         dob=data.dob,
         phone_number=data.phone_number,
