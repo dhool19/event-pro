@@ -19,7 +19,16 @@ def upcoming_published_events():
     )
 
 
-@router.get("", response_model=list[PublicEventRead])
+def past_published_events():
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    return select(Event).where(
+        Event.status == "published",
+        Event.starts_at <= now_utc,
+    )
+
+
+@router.get("/", response_model=list[PublicEventRead])
 async def list_public_events(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -27,6 +36,23 @@ async def list_public_events(
 ):
     statement = (
         upcoming_published_events()
+        .order_by(Event.starts_at.asc(), Event.id.asc())
+        .offset(offset)
+        .limit(limit)
+    )
+
+    result = await db.scalars(statement)
+    return list(result.all())
+
+
+@router.get("/past-events", response_model=list[PublicEventRead])
+async def list_past_public_events(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db),
+):
+    statement = (
+        past_published_events()
         .order_by(Event.starts_at.asc(), Event.id.asc())
         .offset(offset)
         .limit(limit)

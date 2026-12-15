@@ -583,6 +583,19 @@ body {
     outline-offset: 2px;
 }
 
+.event-period-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.event-period-switch button[aria-pressed="true"] {
+    background: #451d50;
+    border-color: #451d50;
+    color: #fff;
+}
+
 @media (max-width: 850px) {
     .primary-nav {
         order: 1;
