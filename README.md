@@ -6,8 +6,8 @@ Event Pro is a full-stack event management app for discovering events, booking t
 
 | Who | What they can do |
 | --- | --- |
-| Attendees | Book multiple tickets for a free event in one registration, view bookings under **My Tickets**, download PDF tickets, and cancel eligible bookings. |
-| Organizers | Create and edit drafts, publish and cancel their own events, set capacity and pricing, view attendance, and scan ticket QR codes for check-in. |
+| Attendees | Book multiple tickets for a free event in one registration, view bookings under **My Tickets**, download PDF tickets, cancel eligible bookings, view the venue pin and open Google Maps directions from **Event Details**. |
+| Organizers | Create and edit drafts, publish and cancel their own events, set capacity and pricing, view attendance, scan ticket QR codes for check-in, and drag the map pin to the venue entrance before publish. |
 | Admins | Access organizer functions across events. Public signup offers attendee and organizer accounts. |
 
 
@@ -20,6 +20,7 @@ Event Pro is a full-stack event management app for discovering events, booking t
 | Database | MySQL, Alembic migrations |
 | Authentication | JWT bearer tokens, Argon2 password hashing |
 | Tickets | ReportLab and qrcode |
+| Location | Geoapify for address autocomplete and map tiles, Leaflet and React Leaflet for interactive venue maps |
 
 ## Setup
 
@@ -45,6 +46,8 @@ CREATE DATABASE event_pro CHARACTER SET utf8mb4;
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
+6. Create a Geoapify account, create a project, and copy its API key. Add it to backend/.env as `GEOAPIFY_API_KEY`.
+
 ## Run the backend
 
 From `backend/`, run the migrations and start the API.
@@ -64,7 +67,9 @@ npm install
 
 2. Copy `.env.example` to `.env` in the frontend directory and add the backend URL.
 
-3. Start Frontend. Frontend will run at `http://localhost:5173`.
+3. Set `VITE_GEOAPIFY_TILE_KEY` in frontend/.env. In Geoapify’s Allowed HTTP Referers, add `http://localhost:5173` for local development and your frontend URL for deployment.
+
+4. Start Frontend. Frontend will run at `http://localhost:5173`.
 
 ```bash
 npm run dev
