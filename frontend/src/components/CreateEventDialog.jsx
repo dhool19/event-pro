@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import EventLocationMap from "./EventLocationMap";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const LOCAL_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -23,6 +24,22 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
     const [selectedState, setSelectedState] = useState(initialEvent?.state ?? "");
+
+    const [address, setAddress] = useState(initialEvent?.address_line1 ?? "");
+    const [city, setCity] = useState(initialEvent?.city ?? "");
+    const [postalCode, setPostalCode] = useState(initialEvent?.postal_code ?? "");
+    const [addressQuery, setAddressQuery] = useState("");
+    const [suggestions, setSuggestions] = useState([]);
+    const [addressError, setAddressError] = useState("");
+
+    const [pin, setPin] = useState(() => {
+        const latitude = initialEvent?.latitude;
+        const longitude = initialEvent?.longitude;
+
+        return latitude != null && longitude != null
+            ? { latitude, longitude }
+            : null;
+    });
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -50,6 +67,55 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
         loadStates();
         return () => controller.abort();
     }, []);
+
+    useEffect(() => {
+        const query = addressQuery.trim();
+        if (query.length < 3) return;
+
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            try {
+                const params = new URLSearchParams({ q: query });
+                const response = await fetch(
+                    `${API_BASE_URL}/locations/address-suggestions?${params}`,
+                    {
+                        signal: controller.signal,
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                    },
+                );
+
+                if (!response.ok) throw new Error("Address lookup failed.");
+                const results = await response.json();
+
+                if (!controller.signal.aborted) setSuggestions(results);
+            } catch {
+                if (!controller.signal.aborted) {
+                    setAddressError("Suggestions are unavailable. Enter the address manually.");
+                }
+            }
+        }, 350);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [addressQuery, accessToken]);
+
+    function selectAddress(suggestion) {
+        setAddress(suggestion.address_line1);
+        setCity(suggestion.city);
+        setPostalCode(suggestion.postal_code);
+        setSelectedState(
+            states.find(({ value }) => value === suggestion.state)?.value ?? "",
+        );
+        setPin({
+            latitude: suggestion.latitude,
+            longitude: suggestion.longitude,
+        });
+        setAddressQuery("");
+        setSuggestions([]);
+        setAddressError("");
+    }
 
     function dismiss() {
         if (saving) return;
@@ -86,6 +152,8 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
             ends_at: endsAt.toISOString(),
             capacity: Number(capacity),
             price_cents: priceCents,
+            latitude: pin?.latitude ?? null,
+            longitude: pin?.longitude ?? null,
         };
 
         if (isEditing) {
@@ -206,13 +274,51 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
 
                 <label>
                     Street address
-                    <input name="address_line1" maxLength={300} defaultValue={initialEvent?.address_line1 ?? ""} required />
+                    <input
+                        name="address_line1"
+                        maxLength={300}
+                        value={address}
+                        onChange={(event) => {
+                            const value = event.target.value;
+                            setAddress(value);
+                            setAddressQuery(value);
+                            setSuggestions([]);
+                            setAddressError("");
+                            setPin(null);
+                        }}
+                        required
+                    />
                 </label>
+
+                {suggestions.length > 0 && (
+                    <div>
+                        <ul aria-label="Address suggestions">
+                            {suggestions.map((suggestion) => (
+                                <li key={suggestion.id}>
+                                    <button type="button" onClick={() => selectAddress(suggestion)}>
+                                        {suggestion.label}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                        <small>Powered by Geoapify © OpenStreetMap contributors</small>
+                    </div>
+                )}
+                {addressError && <p role="status">{addressError}</p>}
 
                 <div className="event-form-grid">
                     <label>
                         City
-                        <input name="city" maxLength={100} defaultValue={initialEvent?.city ?? ""} required />
+                        <input
+                            name="city"
+                            maxLength={100}
+                            value={city}
+                            onChange={(event) => {
+                                setCity(event.target.value);
+                                setPin(null);
+                            }}
+                            required
+                        />
                     </label>
                     <label>
                         Postal code
@@ -221,7 +327,11 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
                             inputMode="numeric"
                             pattern="[0-9]{5}"
                             maxLength={5}
-                            defaultValue={initialEvent?.postal_code ?? ""}
+                            value={postalCode}
+                            onChange={(event) => {
+                                setPostalCode(event.target.value);
+                                setPin(null);
+                            }}
                             required
                         />
                     </label>
@@ -229,7 +339,16 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
 
                 <label>
                     State
-                    <select name="state" value={selectedState} onChange={(event) => setSelectedState(event.target.value)} disabled={states.length === 0} required>
+                    <select
+                        name="state"
+                        value={selectedState}
+                        onChange={(event) => {
+                            setSelectedState(event.target.value);
+                            setPin(null);
+                        }}
+                        disabled={states.length === 0}
+                        required
+                    >
                         <option value="" disabled>
                             {states.length ? "Choose a state" : "States unavailable"}
                         </option>
@@ -238,6 +357,13 @@ export default function CreateEventDialog({ accessToken, initialEvent, onDismiss
                         ))}
                     </select>
                 </label>
+
+                {pin && (
+                    <section aria-label="Venue location">
+                        <p>Drag the pin to the venue entrance before saving.</p>
+                        <EventLocationMap pin={pin} onPinChange={setPin} />
+                    </section>
+                )}
 
                 <div className="event-form-grid">
                     <label>

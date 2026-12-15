@@ -25,6 +25,8 @@ class EventCreate(BaseModel):
     city: str = Field(min_length=1, max_length=100)
     state: GermanState
     postal_code: str = Field(min_length=1, max_length=5)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     capacity: int = Field(gt=0)
     price_cents: int = Field(ge=0)
@@ -56,6 +58,8 @@ class EventRead(BaseModel):
     city: str
     state: GermanState
     postal_code: str
+    latitude: float
+    longitude: float
 
     capacity: int
     price_cents: int
@@ -82,6 +86,8 @@ class EventUpdate(BaseModel):
     city: Optional[str] = Field(None, min_length=1, max_length=100)
     state: Optional[GermanState] = None
     postal_code: Optional[str] = Field(None, min_length=1, max_length=5)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     capacity: Optional[int] = Field(None, gt=0)
     price_cents: Optional[int] = Field(None, ge=0)
@@ -102,6 +108,8 @@ class PublicEventRead(BaseModel):
     city: str
     state: GermanState
     postal_code: str
+    latitude: float
+    longitude: float
 
     capacity: int
     price_cents: int

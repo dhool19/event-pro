@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import EventLocationMap from "./EventLocationMap";
 import TicketDownloadButton from "./TicketDownloadButton";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -121,6 +122,21 @@ export default function EventDetails({ eventId, accessToken, buyerName, onBack }
                                 : priceFormatter.format(event.price_cents / 100)}
                         </dd>
                     </dl>
+
+                    {event.latitude != null && event.longitude != null && (
+                        <section aria-label="Venue location">
+                            <EventLocationMap pin={event} />
+                            <a
+                                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                                    `${event.latitude},${event.longitude}`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Get directions
+                            </a>
+                        </section>
+                    )}
 
                     {booking ? (
                         <>

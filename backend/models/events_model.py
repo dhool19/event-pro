@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Float,
     Column,
     DateTime,
     ForeignKey,
@@ -56,6 +57,8 @@ class Event(Base):
         nullable=False,
     )
     postal_code = Column(String(5), nullable=False)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
 
     # Ticketing
     capacity = Column(Integer, nullable=False)

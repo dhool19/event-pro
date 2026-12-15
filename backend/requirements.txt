@@ -16,3 +16,4 @@ pydantic[email]
 reportlab
 qrcode[pil]
 phonenumbers
+httpx
