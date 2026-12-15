@@ -53,7 +53,7 @@ async def list_past_public_events(
 ):
     statement = (
         past_published_events()
-        .order_by(Event.starts_at.asc(), Event.id.asc())
+        .order_by(Event.starts_at.desc(), Event.id.desc())
         .offset(offset)
         .limit(limit)
     )

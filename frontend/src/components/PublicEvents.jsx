@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -13,11 +13,17 @@ const ticketPrice = new Intl.NumberFormat("en-IE", {
     currency: "EUR",
 });
 
+const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+];
+
 export default function PublicEvents({ onSelectEvent }) {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [eventPeriod, setEventPeriod] = useState("upcoming");
+    const [selectedMonth, setSelectedMonth] = useState("all");
 
     const showingPast = eventPeriod === "past";
     const endpoint = showingPast ? "/events/past-events" : "/events";
@@ -49,24 +55,65 @@ export default function PublicEvents({ onSelectEvent }) {
         return () => controller.abort();
     }, [endpoint]);
 
+    useEffect(() => {
+        setSelectedMonth("all");
+    }, [eventPeriod]);
+
+    const availableMonths = useMemo(() => {
+        const months = new Set();
+        events.forEach((event) => {
+            const date = new Date(event.starts_at);
+            months.add(date.getMonth());
+        });
+        return Array.from(months).sort((a, b) => a - b);
+    }, [events]);
+
+    const filteredEvents = useMemo(() => {
+        if (selectedMonth === "all") return events;
+        return events.filter((event) => {
+            const date = new Date(event.starts_at);
+            return date.getMonth() === Number(selectedMonth);
+        });
+    }, [events, selectedMonth]);
+
     return (
         <section className="public-events" aria-labelledby="events-heading">
-            <div className="event-period-switch" role="group" aria-label="Event period">
-                <button
-                    type="button"
-                    aria-pressed={!showingPast}
-                    onClick={() => setEventPeriod("upcoming")}
-                >
-                    Upcoming
-                </button>
+            <div className="event-controls">
+                <div className="event-period-switch" role="group" aria-label="Event period">
+                    <button
+                        type="button"
+                        aria-pressed={!showingPast}
+                        onClick={() => setEventPeriod("upcoming")}
+                    >
+                        Upcoming
+                    </button>
 
-                <button
-                    type="button"
-                    aria-pressed={showingPast}
-                    onClick={() => setEventPeriod("past")}
-                >
-                    Past events
-                </button>
+                    <button
+                        type="button"
+                        aria-pressed={showingPast}
+                        onClick={() => setEventPeriod("past")}
+                    >
+                        Past events
+                    </button>
+                </div>
+
+                <div className="event-month-filter">
+                    <label htmlFor="month-select" className="sr-only">
+                        Filter by month
+                    </label>
+                    <select
+                        id="month-select"
+                        value={selectedMonth}
+                        onChange={(e) => setSelectedMonth(e.target.value)}
+                    >
+                        <option value="all">All months</option>
+                        {availableMonths.map((monthIndex) => (
+                            <option key={monthIndex} value={monthIndex}>
+                                {MONTH_NAMES[monthIndex]}
+                            </option>
+                        ))}
+                    </select>
+                </div>
             </div>
 
             <h2 id="events-heading">
@@ -75,14 +122,14 @@ export default function PublicEvents({ onSelectEvent }) {
 
             {loading && <p role="status">Loading events…</p>}
             {error && <p role="alert">{error}</p>}
-            {!loading && !error && events.length === 0 && (
+            {!loading && !error && filteredEvents.length === 0 && (
                 <p className="empty-state">
                     {showingPast ? "No past events yet." : "No upcoming events yet."}
                 </p>
             )}
 
             <div className="event-grid">
-                {events.map((event) => (
+                {filteredEvents.map((event) => (
                     <article className="event-card" key={event.id}>
                         <h3>{event.title}</h3>
                         <time dateTime={event.starts_at}>
