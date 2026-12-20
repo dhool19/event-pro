@@ -46,7 +46,7 @@ CREATE DATABASE event_pro CHARACTER SET utf8mb4;
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-6. Create a Geoapify account, create a project, and copy its API key. Add it to backend/.env as `GEOAPIFY_API_KEY`.
+6. [Create a Geoapify account](https://myprojects.geoapify.com/login), create a project, and copy its API key. Add it to backend/.env as `GEOAPIFY_API_KEY`.
 
 ## Run the backend
 

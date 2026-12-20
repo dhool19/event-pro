@@ -17,3 +17,5 @@ reportlab
 qrcode[pil]
 phonenumbers
 httpx
+sentence-transformers
+numpy
